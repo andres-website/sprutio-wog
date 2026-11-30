@@ -1,7 +1,5 @@
 # Sprut.io WoG
 
-<sub>fork of Sprut.io file manager</sub>
-
 Двухпанельный веб-файловый менеджер — форк [Sprutio](https://github.com/LTD-Beget/sprutio) от Beget.
 
 **Форк неофициальный.** С Beget не связан, развивает оригинальный файловый менеджер на вкус автора. [English](README.md)
