@@ -11,6 +11,8 @@ Versions follow [Semantic Versioning](https://semver.org/); 0.x — work in prog
 - Symlinks: double click or Enter opens the target folder or file; the target is shown on hover.
 - Remote servers: "/" opens the server root; folders with files of unknown owners open (owner shown as uid).
 - Path input: a pasted path to a file opens its folder and selects the file.
+- Back / Forward buttons after Root and Up (like Windows Explorer), Alt+← / Alt+→ and the mouse side buttons;
+  history works across servers too.
 - Bookmarks: the ★ button next to the path input — favourite folders of this server and of each remote server,
   with groups; kept in a plain text file `~/.sprutio-bookmarks` (edit it by hand or from the menu).
   Also in the panel's server menu: Home server → bookmarks, Remote server → user@host → its bookmarks.

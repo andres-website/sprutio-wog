@@ -172,3 +172,21 @@ def test_bookmarks_in_server_menu(page, creds, api, work, bm_file):
         page.wait_for_function("FM.Left.session.type === 'sftp' && FM.Left.session.path === '/'", timeout=20000)
     finally:
         api.call("/actions/sftp/remove", {"params": {"id": d["id"]}})
+
+
+def test_back_across_servers(fm_page, api):
+    """Назад/Вперёд между домашним сервером и SFTP-подключением."""
+    d = api.call("/actions/sftp/create", {"params": conn_params("sftp")})["data"]
+    try:
+        fm_page.evaluate("FM.helpers.SetActivePanel(FM.Left)")
+        home = fm_page.evaluate("FM.Left.session.path")
+        fm_page.evaluate("""id => FM.Actions.OpenRemoteConnection.execute(FM.Left, {type: 'sftp', server_id: id, path: '.'})""",
+                         int(d["id"]))
+        fm_page.wait_for_function("FM.Left.session.type === 'sftp'", timeout=20000)
+        fm_page.evaluate("FMFork.navigateHistory(FM.Left, -1)")
+        fm_page.wait_for_function("p => FM.Left.session.type === 'home' && FM.Left.session.path === p", arg=home,
+                                  timeout=20000)
+        fm_page.evaluate("FMFork.navigateHistory(FM.Left, 1)")
+        fm_page.wait_for_function("FM.Left.session.type === 'sftp'", timeout=20000)
+    finally:
+        api.call("/actions/sftp/remove", {"params": {"id": d["id"]}})

@@ -989,6 +989,187 @@
         };
     });
 
+    // =================================================================================================
+    // Назад / Вперёд (как в Проводнике): история папок каждой панели, кнопки после «Корень» и «Наверх»,
+    // Alt+← / Alt+→, боковые кнопки мыши. Переходы между серверами (домашний ↔ SFTP …) тоже в истории.
+    // =================================================================================================
+    var HISTORY_MAX = 50;
+    var navHistory = {Left: {stack: [], idx: -1, pending: null}, Right: {stack: [], idx: -1, pending: null}};
+
+    function locationOf(panel) {
+        var s = panel.session || {};
+        return {session: Ext.apply({}, s), path: s.path};
+    }
+
+    function sameLocation(a, b) {
+        return !!(a && b && a.path === b.path && sameServer(a.session, b.session));
+    }
+
+    function recordHistory(panel) {
+        var h = navHistory[panel.toString()];
+        if (!h || !panel.session || panel.session.path === undefined || panel.session.path === null) {
+            return;
+        }
+        var loc = locationOf(panel);
+        if (h.pending !== null) {
+            var target = h.pending;
+            h.pending = null;
+            if (sameLocation(h.stack[target], loc)) {
+                h.idx = target;
+                return updateNavButtons(panel);
+            }
+        }
+        if (h.idx >= 0 && sameLocation(h.stack[h.idx], loc)) {
+            return updateNavButtons(panel);
+        }
+        h.stack = h.stack.slice(0, h.idx + 1);
+        h.stack.push(loc);
+        if (h.stack.length > HISTORY_MAX) {
+            h.stack.shift();
+        }
+        h.idx = h.stack.length - 1;
+        updateNavButtons(panel);
+    }
+
+    function navigateHistory(panel, step) {
+        var h = navHistory[panel.toString()];
+        var target = h ? h.idx + step : -1;
+        if (!h || target < 0 || target >= h.stack.length) {
+            return false;
+        }
+        h.pending = target;
+        var loc = h.stack[target];
+        openBookmarkIn(panel, loc.session, loc.path);
+        return true;
+    }
+
+    function navButtons(panel) {
+        var tb = panel && panel.down && panel.down('file-list-top-toolbar');
+        return tb ? {back: tb.down('button[cls~=fm-fork-nav-back]'), fwd: tb.down('button[cls~=fm-fork-nav-forward]')} : {};
+    }
+
+    function updateNavButtons(panel) {
+        var h = navHistory[panel.toString()];
+        var b = navButtons(panel);
+        if (!h || !b.back || !b.fwd) {
+            return;
+        }
+        var prev = h.stack[h.idx - 1], next = h.stack[h.idx + 1];
+        b.back.setDisabled(!prev);
+        b.fwd.setDisabled(!next);
+        b.back.setTooltip(prev ? tr('Back: $1', Ext.String.htmlEncode(displayPath(prev.session, prev.path))) : tr('Back'));
+        b.fwd.setTooltip(next ? tr('Forward: $1', Ext.String.htmlEncode(displayPath(next.session, next.path))) : tr('Forward'));
+    }
+
+    function panelOf(cmp) {
+        for (var c = cmp; c; c = c.ownerCt) {
+            if (c === FM.Left || c === FM.Right) {
+                return c;
+            }
+        }
+        return FM.Active;
+    }
+
+    function addNavButtons(tb) {
+        if (!tb || tb.down('button[cls~=fm-fork-nav-back]')) {
+            return;
+        }
+        var pathBar = tb.down('file-list-path-bar');
+        var at = pathBar ? tb.items.indexOf(pathBar) : tb.items.getCount();
+        function nav(step, cls, icon) {
+            return {xtype: 'button', cls: cls, iconCls: icon, disabled: true,
+                    tooltip: step < 0 ? tr('Back') : tr('Forward'),
+                    handler: function (btn) {
+                        var panel = panelOf(btn);
+                        if (FM.helpers && FM.helpers.SetActivePanel && FM.Active !== panel) {
+                            FM.helpers.SetActivePanel(panel);
+                        }
+                        navigateHistory(panel, step);
+                    }};
+        }
+        tb.insert(at, [nav(-1, 'fm-fork-nav-back', 'fm-fork-action-back'),
+                       nav(1, 'fm-fork-nav-forward', 'fm-fork-action-forward')]);
+    }
+
+    whenDefined('FM.view.toolbars.FileListTopToolbar', function (cls) {
+        var proto = cls.prototype;
+        if (proto.__fmForkNav) {
+            return;
+        }
+        proto.__fmForkNav = true;
+        var originalInit = proto.initComponent;
+        proto.initComponent = function () {
+            originalInit.apply(this, arguments);
+            addNavButtons(this);
+        };
+        // панели обычно уже созданы к моменту загрузки fm-fork.js — добавить кнопки и в них
+        (function poll(tries) {
+            var done = 0;
+            ['Left', 'Right'].forEach(function (side) {
+                var panel = window.FM && FM[side];
+                var tb = panel && panel.down && panel.down('file-list-top-toolbar');
+                if (tb) {
+                    addNavButtons(tb);
+                    if (panel.session && panel.session.path !== undefined) {
+                        recordHistory(panel);
+                    }
+                    done++;
+                }
+            });
+            if (done < 2 && tries < 600) {
+                setTimeout(function () { poll(tries + 1); }, 100);
+            }
+        })(0);
+    });
+
+    whenDefined('FM.view.panels.FileListPanel', function (cls) {
+        var proto = cls.prototype;
+        if (proto.__fmForkHistory) {
+            return;
+        }
+        proto.__fmForkHistory = true;
+        var original = proto.updatePathBar;
+        proto.updatePathBar = function () {
+            var result = original.apply(this, arguments);
+            if (this === FM.Left || this === FM.Right) {
+                recordHistory(this);
+            }
+            return result;
+        };
+    });
+
+    function historyKey(e) {
+        if (!(e.altKey && !e.ctrlKey && !e.metaKey && (e.key === 'ArrowLeft' || e.key === 'ArrowRight'))) {
+            return;
+        }
+        e.preventDefault();                 // Alt+← в браузере — уход со страницы файлового менеджера
+        if (editingElement(document.activeElement) || modalOpen() || !window.FM || !FM.Active) {
+            return;
+        }
+        navigateHistory(FM.Active, e.key === 'ArrowLeft' ? -1 : 1);
+    }
+
+    document.addEventListener('keydown', historyKey, true);
+
+    // боковые кнопки мыши (3 — назад, 4 — вперёд): над панелью — её история; уход со страницы глушим везде
+    ['mousedown', 'mouseup'].forEach(function (type) {
+        document.addEventListener(type, function (e) {
+            if (e.button !== 3 && e.button !== 4) {
+                return;
+            }
+            e.preventDefault();
+            if (type !== 'mouseup' || !window.FM || modalOpen()) {
+                return;
+            }
+            var panel = [FM.Left, FM.Right].filter(function (p) {
+                return p && p.el && p.el.dom.contains(e.target);
+            })[0];
+            if (panel) {
+                navigateHistory(panel, e.button === 3 ? -1 : 1);
+            }
+        }, true);
+    });
+
     function panelBySide(side) {
         return window.FM ? FM[side] : null;
     }
@@ -1717,6 +1898,8 @@
         sectionKeys: sectionKeys,
         showBookmarksMenu: showBookmarksMenu,
         reloadFastMenus: reloadFastMenus,
+        navigateHistory: navigateHistory,
+        navHistory: function (side) { return navHistory[side]; },
         editBookmarks: editBookmarks,
         parentPath: parentPath
     });

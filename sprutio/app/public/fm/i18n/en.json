@@ -375,5 +375,9 @@
   "Add bookmark": "Add bookmark",
   "Bookmark name:": "Bookmark name:",
   "Unable to read bookmarks": "Unable to read bookmarks",
-  "Unable to save bookmarks: $1": "Unable to save bookmarks: $1"
+  "Unable to save bookmarks: $1": "Unable to save bookmarks: $1",
+  "Back": "Back",
+  "Forward": "Forward",
+  "Back: $1": "Back: $1",
+  "Forward: $1": "Forward: $1"
 }

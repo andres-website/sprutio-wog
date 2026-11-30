@@ -379,5 +379,9 @@
   "Add bookmark": "Neues Lesezeichen",
   "Bookmark name:": "Name des Lesezeichens:",
   "Unable to read bookmarks": "Lesezeichen konnten nicht gelesen werden",
-  "Unable to save bookmarks: $1": "Lesezeichen konnten nicht gespeichert werden: $1"
+  "Unable to save bookmarks: $1": "Lesezeichen konnten nicht gespeichert werden: $1",
+  "Back": "Zurück",
+  "Forward": "Vorwärts",
+  "Back: $1": "Zurück: $1",
+  "Forward: $1": "Vorwärts: $1"
 }

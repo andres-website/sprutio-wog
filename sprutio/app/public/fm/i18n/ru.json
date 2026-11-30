@@ -381,5 +381,9 @@
   "Add bookmark": "Новый ярлык",
   "Bookmark name:": "Название ярлыка:",
   "Unable to read bookmarks": "Не удалось прочитать ярлыки",
-  "Unable to save bookmarks: $1": "Не удалось сохранить ярлыки: $1"
+  "Unable to save bookmarks: $1": "Не удалось сохранить ярлыки: $1",
+  "Back": "Назад",
+  "Forward": "Вперёд",
+  "Back: $1": "Назад: $1",
+  "Forward: $1": "Вперёд: $1"
 }

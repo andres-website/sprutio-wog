@@ -120,6 +120,57 @@ def test_parent_path_helper(fm_page):
     assert fm_page.evaluate(pp, ["C:\\a.php", "ftp"]) == "C:\\"
 
 
+def test_back_forward(fm_page, api, work):
+    """Назад/Вперёд как в Проводнике: кнопки после «Корень» и «Наверх», Alt+←/→, боковые кнопки мыши."""
+    api.mkdir(work + "/a")
+    api.mkdir(work + "/a/b")
+    order = fm_page.evaluate("""() => FM.Left.down('file-list-top-toolbar').items.items.map(i =>
+        (i.iconCls || '') + '|' + (i.xtype || ''))""")
+    up = [n for n, x in enumerate(order) if x.startswith("fm-action-up|")][0]
+    assert order[up + 1].startswith("fm-fork-action-back|") and order[up + 2].startswith("fm-fork-action-forward|")
+
+    def go(p):
+        fm_page.evaluate("p => FM.Actions.Open.execute(FM.Left, p)", p)
+        fm_page.wait_for_function("p => FM.Left.session.path === p", arg=p, timeout=15000)
+
+    def btn(cls):
+        return fm_page.locator("#" + fm_page.evaluate("c => FM.Left.down('button[cls~=' + c + ']').id", cls))
+
+    def state():
+        return fm_page.evaluate("""() => [FM.Left.session.path,
+            FM.Left.down('button[cls~=fm-fork-nav-back]').disabled,
+            FM.Left.down('button[cls~=fm-fork-nav-forward]').disabled]""")
+
+    fm_page.evaluate("FM.helpers.SetActivePanel(FM.Left)")
+    go(work)
+    go(work + "/a")
+    go(work + "/a/b")
+    assert state()[1:] == [False, True]
+    btn("fm-fork-nav-back").click()
+    fm_page.wait_for_function("p => FM.Left.session.path === p", arg=work + "/a", timeout=15000)
+    assert state()[1:] == [False, False]
+    fm_page.keyboard.press("Alt+ArrowLeft")                     # с фокусом в гриде
+    fm_page.wait_for_function("p => FM.Left.session.path === p", arg=work, timeout=15000)
+    assert fm_page.url.endswith("/") or "dev=" in fm_page.url    # страница не ушла назад в браузере
+    btn("fm-fork-nav-forward").click()
+    fm_page.wait_for_function("p => FM.Left.session.path === p", arg=work + "/a", timeout=15000)
+    # боковая кнопка мыши «вперёд» над панелью
+    box = fm_page.locator(".fm-file-list-panel").first.bounding_box()
+    fm_page.mouse.move(box["x"] + 100, box["y"] + 150)
+    fm_page.evaluate("""([x, y]) => { const el = document.elementFromPoint(x, y);
+        for (const t of ['mousedown', 'mouseup']) el.dispatchEvent(new MouseEvent(t, {button: 4, bubbles: true,
+            cancelable: true, clientX: x, clientY: y})); }""", [box["x"] + 100, box["y"] + 150])
+    fm_page.wait_for_function("p => FM.Left.session.path === p", arg=work + "/a/b", timeout=15000)
+    # новый переход обрезает «вперёд»
+    btn("fm-fork-nav-back").click()
+    fm_page.wait_for_function("p => FM.Left.session.path === p", arg=work + "/a", timeout=15000)
+    go(work)
+    assert state() == [work, False, True]
+    assert "Back: " + work + "/a" in fm_page.evaluate(
+        "(b => b.el.dom.getAttribute('data-qtip') || b.btnEl && b.btnEl.dom.getAttribute('data-qtip') || "
+        "b.tooltip)(FM.Left.down('button[cls~=fm-fork-nav-back]'))")
+
+
 def test_top_input_ctrl_l(fm_page, api):
     fm_page.locator(ACTIVE + " .x-grid-item").first.click()
     fm_page.keyboard.press("Control+l")
