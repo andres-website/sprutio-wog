@@ -139,3 +139,36 @@ def test_sftp_section(fm_page, api, bm_file):
         assert menu.locator(".x-menu-item-text", has_text="Корень SFTP").count() == 0
     finally:
         api.call("/actions/sftp/remove", {"params": {"id": d["id"]}})
+
+
+def test_bookmarks_in_server_menu(page, creds, api, work, bm_file):
+    """Ярлыки — и в выпадающем меню сервера панели: «Домашний сервер» → ярлыки, «Удалённый сервер» → user@host → ярлыки."""
+    from uihelpers import login
+    d = api.call("/actions/sftp/create", {"params": conn_params("sftp")})["data"]
+    try:
+        api.mkdir(work + "/deep")
+        api.write(bm_file, "Проект\n    Глубоко = %s/deep\n\n[sftpuser@sshd]\nКорень SFTP = /\n"
+                  % work[len(api.home) + 1:])
+        for side in ("Left", "Right"):
+            api.call("/actions/main/save_session", {"session": api.session(api.home), "order": side})
+        login(page, creds)
+        page.wait_for_function("FM.Left.getFastMenuButton().menu && FM.Left.getFastMenuButton().menu.items.getAt(0)"
+                               ".menu", timeout=15000)
+        home_text = page.evaluate("FM.Actions.HomeFtp.getMenuText()")
+        remote_text = page.evaluate("FM.Actions.RemoteConnections.getMenuText()")
+        page.wait_for_timeout(600)
+        page.locator("#" + page.evaluate("FM.Left.getFastMenuButton().id")).click()
+        page.locator(".x-menu-item:visible", has_text=home_text).first.hover()
+        page.locator(".x-menu-item:visible", has_text="Проект").last.hover()
+        page.locator(".x-menu-item:visible", has_text="Глубоко").last.click()
+        page.wait_for_function("p => FM.Left.session.path === p", arg=work + "/deep", timeout=15000)
+        page.wait_for_timeout(600)
+        page.locator("#" + page.evaluate("FM.Left.getFastMenuButton().id")).click()
+        page.locator(".x-menu-item:visible", has_text=remote_text).first.hover()
+        page.locator(".x-menu-item:visible", has_text="sftpuser@sshd").last.hover()
+        os.makedirs(SHOTS, exist_ok=True)
+        page.screenshot(path=os.path.join(SHOTS, "fork-bookmarks-server-menu.png"))
+        page.locator(".x-menu-item:visible", has_text="Корень SFTP").last.click()
+        page.wait_for_function("FM.Left.session.type === 'sftp' && FM.Left.session.path === '/'", timeout=20000)
+    finally:
+        api.call("/actions/sftp/remove", {"params": {"id": d["id"]}})

@@ -699,7 +699,7 @@
         FM.backend.ajaxSend('/actions/files/write', {
             params: {session: homeSession(home), path: home.replace(/\/$/, '') + '/' + BM_FILE, content: content,
                      encoding: 'utf-8'},
-            success: function () { if (done) { done(true); } },
+            success: function () { reloadFastMenus(); if (done) { done(true); } },
             failure: function () {
                 FM.helpers.ShowError(tr('Unable to save bookmarks: $1', '~/' + BM_FILE));
                 if (done) { done(false); }
@@ -813,6 +813,10 @@
                     title: Ext.util.Format.format(tr('Editor: {0}'), '~/' + BM_FILE)
                 });
                 win.setSession(session);
+                var save = win.save;
+                win.save = function (encoding, callback) {        // после сохранения — обновить меню серверов
+                    return save.call(this, encoding, function (w) { reloadFastMenus(); if (callback) { callback(w); } });
+                };
                 win.show();
             }
             if (exists) {
@@ -848,6 +852,9 @@
     function showBookmarksMenu(panel, anchor) {
         readBookmarks(function (home, content) {
             var list = home ? bookmarksFor(parseBookmarks(content), panel.session) : [];
+            if (home) {
+                refreshFastMenus(content, home);                  // файл могли поправить вручную
+            }
             var items = bookmarkMenuItems(list, panel, home);
             if (!items.length) {
                 items.push({text: tr('No bookmarks for this server yet'), disabled: true});
@@ -864,6 +871,123 @@
             menu.showBy(anchor, 'tl-bl?');
         });
     }
+
+    // --- ярлыки в выпадающем меню сервера панели («Домашний сервер», «Удалённый сервер» → user@host → ярлыки) ---
+    var fastMenuBase = {};          // исходная конфигурация меню каждой панели (HomeHandler.processFastMenu)
+    var originalSetFastMenu = null;
+
+    function connectionSession(text) {
+        var found = null;
+        [['Conenctions', null], ['WebDavConenctions', 'webdav']].forEach(function (pair) {
+            var store = FM.Stores && FM.Stores[pair[0]];
+            if (found || !store) { return; }
+            store.each(function (rec) {
+                if (!found && String(rec.get('user')) + '@' + String(rec.get('host')) === text) {
+                    var id = String(rec.get('id'));
+                    var type = pair[1] || rec.get('type') || id.replace(/\d+$/, '');
+                    found = {type: type, server_id: parseInt(id.replace(/^\D+/, ''), 10),
+                             path: type === FM.Session.SFTP ? '.' : '/'};
+                }
+            });
+        });
+        return found;
+    }
+
+    function sameServer(a, b) {
+        return a.type === b.type && (a.type === FM.Session.HOME || String(a.server_id) === String(b.server_id));
+    }
+
+    function openBookmarkIn(panel, session, target) {
+        if (sameServer(panel.session, session)) {
+            if (target !== panel.session.path) {
+                openTypedPath(panel, target);
+            }
+            return;
+        }
+        var s = Ext.apply({}, {path: target}, session);
+        if (s.type === FM.Session.WEBDAV && FM.Actions.OpenWebDav) {
+            FM.Actions.OpenWebDav.execute(panel, s);
+        } else {
+            FM.Actions.OpenRemoteConnection.execute(panel, s);
+        }
+    }
+
+    function fastBookmarkItems(list, panel, session, home) {
+        return list.map(function (b) {
+            if (b.items) {
+                return {text: Ext.String.htmlEncode(b.name), iconCls: 'fm-fork-bm-group',
+                        menu: {cls: 'fm-fork-bookmarks-menu', items: fastBookmarkItems(b.items, panel, session, home)}};
+            }
+            var target = resolveBookmark(b.path, session, home);
+            return {text: Ext.String.htmlEncode(b.name), iconCls: 'fm-fork-bm-item',
+                    tooltip: Ext.String.htmlEncode(displayPath(session, target)),
+                    handler: function () { openBookmarkIn(panel, session, target); }};
+        });
+    }
+
+    function decorateFastMenu(panel, sections, home) {
+        var base = fastMenuBase[panel.toString()];
+        if (!base || !originalSetFastMenu || !home) {
+            return;
+        }
+        var server = (FM.Home && FM.Home.account && FM.Home.account.server) || 'localhost';
+        var items = base.items.map(function (item, i) {
+            var copy = Ext.apply({}, item);
+            if (i === 0) {                                        // «Домашний сервер»
+                var homeSess = {type: FM.Session.HOME, host: server, path: home};
+                var list = bookmarksFor(sections, homeSess);
+                if (list.length) {
+                    copy.menu = {cls: 'fm-fork-bookmarks-menu', items: fastBookmarkItems(list, panel, homeSess, home)};
+                }
+            } else if (Ext.isArray(item.menu)) {                 // подключения: user@host
+                copy.menu = item.menu.map(function (conn) {
+                    var c = Ext.apply({}, conn);
+                    var sess = connectionSession(String(conn.text));
+                    var l = sess ? bookmarksFor(sections, sess) : [];
+                    if (l.length) {
+                        c.menu = {cls: 'fm-fork-bookmarks-menu', items: fastBookmarkItems(l, panel, sess, home)};
+                    }
+                    return c;
+                });
+            }
+            return copy;
+        });
+        originalSetFastMenu.call(panel, Ext.apply({}, {items: items}, base));
+    }
+
+    function refreshFastMenus(content, home) {
+        var sections = parseBookmarks(content);
+        ['Left', 'Right'].forEach(function (side) {
+            var panel = panelBySide(side);
+            if (panel) {
+                decorateFastMenu(panel, sections, home);
+            }
+        });
+    }
+
+    function reloadFastMenus() {
+        readBookmarks(function (home, content) {
+            if (home) { refreshFastMenus(content, home); }
+        });
+    }
+
+    whenDefined('FM.view.panels.FileListPanel', function (cls) {
+        var proto = cls.prototype;
+        if (proto.__fmForkFastBm) {
+            return;
+        }
+        proto.__fmForkFastBm = true;
+        originalSetFastMenu = proto.setFastMenu;
+        var pending = null;
+        proto.setFastMenu = function (menu) {
+            originalSetFastMenu.apply(this, arguments);
+            if (menu && menu.items && menu.items.length) {
+                fastMenuBase[this.toString()] = menu;
+                clearTimeout(pending);                            // обе панели — одним чтением файла
+                pending = setTimeout(reloadFastMenus, 50);
+            }
+        };
+    });
 
     function panelBySide(side) {
         return window.FM ? FM[side] : null;
@@ -1592,6 +1716,7 @@
         addBookmarkLine: addBookmarkLine,
         sectionKeys: sectionKeys,
         showBookmarksMenu: showBookmarksMenu,
+        reloadFastMenus: reloadFastMenus,
         editBookmarks: editBookmarks,
         parentPath: parentPath
     });

@@ -13,6 +13,7 @@ Versions follow [Semantic Versioning](https://semver.org/); 0.x — work in prog
 - Path input: a pasted path to a file opens its folder and selects the file.
 - Bookmarks: the ★ button next to the path input — favourite folders of this server and of each remote server,
   with groups; kept in a plain text file `~/.sprutio-bookmarks` (edit it by hand or from the menu).
+  Also in the panel's server menu: Home server → bookmarks, Remote server → user@host → its bookmarks.
 - New editor (Settings → Editor+, off by default — the original Ace 1.2 stays): Ace 1.45 with code checking
   (ace-linters: JS/TS, PHP, CSS/SCSS/LESS, HTML, JSON, YAML, XML, Lua) and AI suggestions as grey text
   (Tab — accept): Ollama straight from the browser or any OpenAI-compatible API via the server (`FM_AI_*`).
