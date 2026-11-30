@@ -13,6 +13,7 @@ Thanks to the Sprut.io Team and Beget!
 
 - Fast search over SFTP (x100+) — text search in 10 000 files in 1 second
 - An address bar for each panel: paste a path and go
+- Back / Forward buttons, like in Windows Explorer
 - Bookmarks: favourite folders of each server, local and remote ([see Interface](#details))
 - "Full path" (to the selected file) in one click
 - Drag-and-drop upload of files and folders
