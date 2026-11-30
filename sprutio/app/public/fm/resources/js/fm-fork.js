@@ -566,6 +566,305 @@
         });
     }
 
+    // =================================================================================================
+    // Ярлыки (избранные пути): кнопка ★ у строки пути. Хранятся в текстовом файле ~/.sprutio-bookmarks
+    // в домашней папке вошедшего пользователя (правится вручную или из меню). Формат:
+    //   Название = путь          — ярлык (путь без «/» в начале — от домашней папки сервера)
+    //   Группа                   — строка без «=»; ярлыки группы — ниже, с отступом (второй уровень меню)
+    //   [user@host] или [host]   — секция удалённого сервера (SFTP/FTP/WebDAV); до первой секции — этот сервер
+    //   # комментарий
+    // =================================================================================================
+
+    var BM_FILE = '.sprutio-bookmarks';
+    var homeDir = null;
+
+    function getHome(cb) {
+        if (homeDir) {
+            return cb(homeDir);
+        }
+        // init_session без параметров — домашняя сессия с домашней папкой пользователя (как при входе)
+        FM.backend.ajaxSend('/actions/main/init_session', {
+            success: function (response) {
+                var d = Ext.util.JSON.decode(response.responseText).data;
+                homeDir = (d && d.listing && d.listing.path) || (d && d.session && d.session.path) || null;
+                cb(homeDir);
+            },
+            failure: function () { cb(null); }
+        });
+    }
+
+    function homeSession(home) {
+        var server = (FM.Home && FM.Home.account && FM.Home.account.server) || 'localhost';
+        return {type: FM.Session.HOME, host: server, path: home};
+    }
+
+    // имена секции, подходящие к сессии панели (в нижнем регистре)
+    function sectionKeys(session) {
+        if (!session || session.type === FM.Session.HOME) {
+            return ['', 'local', 'localhost', 'home'];
+        }
+        var keys = [];
+        var rec = null;
+        [FM.Stores && FM.Stores.Conenctions, FM.Stores && FM.Stores.WebDavConenctions].forEach(function (store) {
+            if (!rec && store) {
+                rec = store.getById(session.type + session.server_id) || store.getById(session.server_id) ||
+                    store.findRecord('id', session.server_id, 0, false, true, true);
+            }
+        });
+        var host = rec ? String(rec.get('host') || '') : String(session.host || '');
+        var user = rec ? String(rec.get('user') || '') : '';
+        var port = rec ? String(rec.get('port') || '') : '';
+        var bare = host.replace(/^[a-z]+:\/\//i, '').replace(/\/.*$/, '');
+        [host, bare].forEach(function (h) {
+            if (!h) { return; }
+            keys.push(h, user + '@' + h, h + ':' + port, user + '@' + h + ':' + port, session.type + ' ' + h,
+                      session.type + ' ' + user + '@' + h);
+        });
+        return keys.map(function (k) { return k.toLowerCase().replace(/\/+$/, ''); });
+    }
+
+    function parseBookmarks(text) {
+        var sections = {'': []};
+        var current = '';
+        var group = null;
+        String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach(function (raw) {
+            var line = raw.replace(/\s+$/, '');
+            var trimmed = line.trim();
+            if (!trimmed || trimmed.charAt(0) === '#' || trimmed.charAt(0) === ';') {
+                return;
+            }
+            var sec = /^\[(.+)\]$/.exec(trimmed);
+            if (sec) {
+                current = sec[1].trim().toLowerCase().replace(/\/+$/, '');
+                sections[current] = sections[current] || [];
+                group = null;
+                return;
+            }
+            var indented = /^\s/.test(line);
+            var eq = trimmed.indexOf('=');
+            var item = null;
+            if (eq > 0) {
+                item = {name: trimmed.substring(0, eq).trim(), path: trimmed.substring(eq + 1).trim()};
+            } else if (/[\/\\~]/.test(trimmed)) {
+                item = {name: baseName(trimmed) || trimmed, path: trimmed};    // просто путь
+            }
+            if (item && item.path) {
+                if (indented && group) {
+                    group.items.push(item);
+                } else {
+                    group = null;
+                    sections[current].push(item);
+                }
+            } else if (!item && !indented) {
+                group = {name: trimmed, items: []};
+                sections[current].push(group);
+            }
+        });
+        return sections;
+    }
+
+    function bookmarksFor(sections, session) {
+        var keys = sectionKeys(session);
+        var out = [];
+        Object.keys(sections).forEach(function (k) {
+            if (keys.indexOf(k) !== -1) {
+                out = out.concat(sections[k]);
+            }
+        });
+        return out;
+    }
+
+    function resolveBookmark(path, session, home) {
+        var base = session.type === FM.Session.HOME ? home : (isSftp(session) ? '.' : '/');
+        return parseInputPath(path, {type: session.type, path: base});
+    }
+
+    function readBookmarks(cb) {
+        getHome(function (home) {
+            if (!home) {
+                return cb(null, '', false);
+            }
+            FM.backend.ajaxSend('/actions/files/read', {
+                params: {session: homeSession(home), path: home.replace(/\/$/, '') + '/' + BM_FILE},
+                success: function (response) {
+                    var d = Ext.util.JSON.decode(response.responseText).data;
+                    cb(home, d.content || '', true);
+                },
+                failure: function () { cb(home, '', false); }
+            });
+        });
+    }
+
+    function writeBookmarks(home, content, done) {
+        FM.backend.ajaxSend('/actions/files/write', {
+            params: {session: homeSession(home), path: home.replace(/\/$/, '') + '/' + BM_FILE, content: content,
+                     encoding: 'utf-8'},
+            success: function () { if (done) { done(true); } },
+            failure: function () {
+                FM.helpers.ShowError(tr('Unable to save bookmarks: $1', '~/' + BM_FILE));
+                if (done) { done(false); }
+            }
+        });
+    }
+
+    function bookmarksTemplate() {
+        var ru = ($.i18n && String($.i18n().locale).indexOf('ru') === 0);
+        return (ru ? [
+            '# Ярлыки sprutio-next — меню ★ у строки пути.',
+            '#   Название = путь       путь без «/» в начале — от домашней папки сервера',
+            '#   Группа                строка без «=»; её ярлыки — ниже, с отступом',
+            '#   [user@host]           ярлыки удалённого сервера (SFTP/FTP/WebDAV); до первой секции — этот сервер',
+            '#',
+            '# Пример:',
+            '# Логи = /var/log',
+            '# Мой сайт',
+            '#     Корень = www/example.com/public_html',
+            '#',
+            '# [user@example.com]',
+            '# moi_sklad = example.com/public_html/sites/all/blocks/api/class/sub_blocks/moi_sklad',
+            ''
+        ] : [
+            '# sprutio-next bookmarks — the ★ menu next to the path input.',
+            '#   Name = path           a path without a leading "/" is relative to the server home folder',
+            '#   Group                 a line without "="; its bookmarks go below, indented',
+            '#   [user@host]           bookmarks of a remote server (SFTP/FTP/WebDAV); before the first section — this server',
+            '#',
+            '# Example:',
+            '# Logs = /var/log',
+            '# My site',
+            '#     Root = www/example.com/public_html',
+            '#',
+            '# [user@example.com]',
+            '# shop = example.com/public_html/shop',
+            ''
+        ]).join('\n');
+    }
+
+    // строка ярлыка текущей папки: путь в домашней папке — относительный (короче и переносимее)
+    function bookmarkLineFor(panel, home, name) {
+        var s = panel.session;
+        var path = s.path;
+        if (s.type === FM.Session.HOME && home && home !== '/' && path.indexOf(home + '/') === 0) {
+            path = path.substring(home.length + 1);
+        } else if (isSftp(s)) {
+            path = path.replace(/^\.\/?/, '') || '~';
+        }
+        return name + ' = ' + path;
+    }
+
+    function addBookmarkLine(content, session, line) {
+        var lines = String(content || '').replace(/\r\n?/g, '\n').replace(/\n+$/, '').split('\n');
+        if (lines.length === 1 && lines[0] === '') {
+            lines = [];
+        }
+        var keys = sectionKeys(session);
+        var local = keys.indexOf('local') !== -1;
+        var start = -1, end = lines.length;     // [start, end) — строки секции
+        for (var i = 0; i < lines.length; i++) {
+            var m = /^\s*\[(.+)\]\s*$/.exec(lines[i]);
+            if (m) {
+                if (start !== -1 || local) { end = i; break; }
+                if (keys.indexOf(m[1].trim().toLowerCase().replace(/\/+$/, '')) !== -1) { start = i + 1; }
+            }
+        }
+        if (local) {
+            start = 0;
+        }
+        if (start === -1) {
+            var head = keys[1] && keys[1].charAt(0) !== '@' ? keys[1] : keys[0];   // user@host или host
+            return lines.concat(lines.length ? [''] : [], ['[' + head + ']', line]).join('\n') + '\n';
+        }
+        var at = end;
+        while (at > start && lines[at - 1].trim() === '') { at--; }
+        lines.splice(at, 0, line);
+        return lines.join('\n') + '\n';
+    }
+
+    function addCurrentFolder(panel) {
+        readBookmarks(function (home, content) {
+            if (!home) {
+                return FM.helpers.ShowError(tr('Unable to read bookmarks'));
+            }
+            var name = baseName(displayPath(panel.session)) || displayPath(panel.session);
+            Ext.Msg.prompt(tr('Add bookmark'), tr('Bookmark name:'), function (btn, text) {
+                if (btn !== 'ok' || !Ext.String.trim(text || '')) {
+                    return;
+                }
+                var line = bookmarkLineFor(panel, home, Ext.String.trim(text).replace(/=/g, '-'));
+                writeBookmarks(home, addBookmarkLine(content || bookmarksTemplate(), panel.session, line));
+            }, null, false, name);
+        });
+    }
+
+    function editBookmarks() {
+        readBookmarks(function (home, content, exists) {
+            if (!home) {
+                return FM.helpers.ShowError(tr('Unable to read bookmarks'));
+            }
+            function open(text) {
+                var session = homeSession(home);
+                var record = Ext.create('FM.model.File', {name: BM_FILE, ext: '', size: text.length, is_dir: false});
+                var taskbar = Ext.ComponentQuery.query('bottom-panel')[0];
+                var win = Ext.create('FM.view.windows.EditorWindow', {
+                    taskBar: taskbar ? taskbar.getDockedItems("toolbar[dock='top']")[0] : undefined,
+                    fileRecord: record,
+                    fileContent: text,
+                    fileEncoding: 'utf-8',
+                    title: Ext.util.Format.format(tr('Editor: {0}'), '~/' + BM_FILE)
+                });
+                win.setSession(session);
+                win.show();
+            }
+            if (exists) {
+                open(content);
+            } else {
+                var tpl = bookmarksTemplate();
+                writeBookmarks(home, tpl, function (ok) { if (ok) { open(tpl); } });
+            }
+        });
+    }
+
+    function bookmarkMenuItems(list, panel, home) {
+        return list.map(function (b) {
+            if (b.items) {
+                return {text: Ext.String.htmlEncode(b.name), iconCls: 'fm-fork-bm-group',
+                        menu: {items: bookmarkMenuItems(b.items, panel, home)}};
+            }
+            var target = resolveBookmark(b.path, panel.session, home);
+            return {
+                text: Ext.String.htmlEncode(b.name),
+                tooltip: Ext.String.htmlEncode(displayPath(panel.session, target)),
+                iconCls: 'fm-fork-bm-item',
+                handler: function () {
+                    if (target === panel.session.path) {
+                        return;
+                    }
+                    openTypedPath(panel, target);
+                }
+            };
+        });
+    }
+
+    function showBookmarksMenu(panel, anchor) {
+        readBookmarks(function (home, content) {
+            var list = home ? bookmarksFor(parseBookmarks(content), panel.session) : [];
+            var items = bookmarkMenuItems(list, panel, home);
+            if (!items.length) {
+                items.push({text: tr('No bookmarks for this server yet'), disabled: true});
+            }
+            items.push('-',
+                {text: tr('Add current folder…'), iconCls: 'fm-fork-bm-add', handler: function () { addCurrentFolder(panel); }},
+                {text: tr('Edit bookmarks (~/$1)…', BM_FILE), iconCls: 'fm-fork-bm-edit', handler: editBookmarks});
+            if (window.FMForkBookmarksMenu) {
+                window.FMForkBookmarksMenu.destroy();
+            }
+            var menu = window.FMForkBookmarksMenu = Ext.create('Ext.menu.Menu', {
+                cls: 'fm-fork-bookmarks-menu', plain: true, items: items
+            });
+            menu.showBy(anchor, 'tl-bl?');
+        });
+    }
+
     function panelBySide(side) {
         return window.FM ? FM[side] : null;
     }
@@ -830,6 +1129,7 @@
             group.setAttribute('data-side', side);
             group.innerHTML = '<input type="text" class="fm-path-input" spellcheck="false" autocomplete="off" id="fm-fork-path-' +
                 side + '"><span class="fm-fullpath-btn" role="button"></span>' +
+                '<span class="fm-fork-bm-btn" role="button">★</span>' +
                 '<span class="fm-fork-mirror-btn" role="button">' + (side === 'Left' ? '⇢' : '⇠') + '</span>' +
                 (side === 'Right' ? '<span class="fm-fork-menu-toggle" role="button">▾</span>' : '');
             topbar.appendChild(group);
@@ -838,6 +1138,17 @@
             btn.title = tr('Full path of the selected file (copied to clipboard)');
             var mirror = group.querySelector('.fm-fork-mirror-btn');
             mirror.title = tr('Open this folder in the other panel');
+            var bm = group.querySelector('.fm-fork-bm-btn');
+            bm.title = tr('Bookmarks');
+            bm.addEventListener('click', function (e) {
+                e.preventDefault();
+                e.stopPropagation();
+                var panel = panelBySide(side);
+                if (FM.Active !== panel && FM.helpers && FM.helpers.SetActivePanel) {
+                    FM.helpers.SetActivePanel(panel);
+                }
+                showBookmarksMenu(panel, bm);
+            });
             mirror.addEventListener('click', function (e) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -1277,6 +1588,11 @@
         collectEntries: collectEntries,
         openLink: openLink,
         openTypedPath: openTypedPath,
+        parseBookmarks: parseBookmarks,
+        addBookmarkLine: addBookmarkLine,
+        sectionKeys: sectionKeys,
+        showBookmarksMenu: showBookmarksMenu,
+        editBookmarks: editBookmarks,
         parentPath: parentPath
     });
 })();

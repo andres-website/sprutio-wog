@@ -70,6 +70,9 @@ Log in at `https://<server-address>:9443` as `fmtest` with the `FM_TEST_PASS` pa
 **Interface**
 - Path inputs above both panels (on the top menu bar): type or paste a path (`\` works too), Enter to go
   (a path to a file opens its folder and selects the file), Ctrl+L / Alt+D to focus. The ▾ button temporarily slides the original menu out below them.
+- ★ button — bookmarks (favourite folders) of this server and of each remote server, with groups (a second menu level).
+  "Add current folder" or edit `~/.sprutio-bookmarks` in your home folder: `Name = path` (without a leading `/` —
+  relative to the home folder), a line without `=` is a group with indented bookmarks below, `[user@host]` is a remote server section.
 - ⇢ / ⇠ button next to the input: open the same folder in the other panel, like in Total Commander.
 - "Full path" button: copies the full path of the selected file to the clipboard and shows it
   so you can select a part of it.

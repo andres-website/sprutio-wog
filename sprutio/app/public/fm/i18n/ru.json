@@ -373,5 +373,13 @@
   "AI: error": "ИИ: ошибка",
   "AI: Tab — accept": "ИИ: Tab — принять",
   "Tab — accept, Ctrl+→ — accept a word, Esc — dismiss": "Tab — принять, Ctrl+→ — принять слово, Esc — убрать",
-  "Alt+\\ — ask for a suggestion": "Alt+\\ — попросить подсказку"
+  "Alt+\\ — ask for a suggestion": "Alt+\\ — попросить подсказку",
+  "Bookmarks": "Ярлыки",
+  "No bookmarks for this server yet": "Для этого сервера ярлыков пока нет",
+  "Add current folder…": "Добавить текущую папку…",
+  "Edit bookmarks (~/$1)…": "Редактировать ярлыки (~/$1)…",
+  "Add bookmark": "Новый ярлык",
+  "Bookmark name:": "Название ярлыка:",
+  "Unable to read bookmarks": "Не удалось прочитать ярлыки",
+  "Unable to save bookmarks: $1": "Не удалось сохранить ярлыки: $1"
 }

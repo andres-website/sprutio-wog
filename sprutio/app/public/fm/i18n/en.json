@@ -367,5 +367,13 @@
   "AI: error": "AI: error",
   "AI: Tab — accept": "AI: Tab — accept",
   "Tab — accept, Ctrl+→ — accept a word, Esc — dismiss": "Tab — accept, Ctrl+→ — accept a word, Esc — dismiss",
-  "Alt+\\ — ask for a suggestion": "Alt+\\ — ask for a suggestion"
+  "Alt+\\ — ask for a suggestion": "Alt+\\ — ask for a suggestion",
+  "Bookmarks": "Bookmarks",
+  "No bookmarks for this server yet": "No bookmarks for this server yet",
+  "Add current folder…": "Add current folder…",
+  "Edit bookmarks (~/$1)…": "Edit bookmarks (~/$1)…",
+  "Add bookmark": "Add bookmark",
+  "Bookmark name:": "Bookmark name:",
+  "Unable to read bookmarks": "Unable to read bookmarks",
+  "Unable to save bookmarks: $1": "Unable to save bookmarks: $1"
 }

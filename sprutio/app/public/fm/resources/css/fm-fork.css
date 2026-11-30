@@ -37,6 +37,7 @@ html .fm-fork-topbar .fm-path-input:focus {
   border-color: #5b9bd5;
 }
 html .fm-fork-topbar .fm-fullpath-btn,
+html .fm-fork-topbar .fm-fork-bm-btn,
 html .fm-fork-topbar .fm-fork-mirror-btn,
 html .fm-fork-topbar .fm-fork-menu-toggle {
   flex: 0 0 auto;
@@ -49,6 +50,7 @@ html .fm-fork-topbar .fm-fork-menu-toggle {
 html .fm-fork-topbar .fm-fullpath-btn {
   background: #e9edf2 url('/fm/resources/images/actions/16/copy-path.png') no-repeat center;
 }
+html .fm-fork-topbar .fm-fork-bm-btn,
 html .fm-fork-topbar .fm-fork-mirror-btn,
 html .fm-fork-topbar .fm-fork-menu-toggle {
   color: #e9edf2;
@@ -57,6 +59,7 @@ html .fm-fork-topbar .fm-fork-menu-toggle {
   user-select: none;
 }
 html .fm-fork-topbar .fm-fullpath-btn:hover,
+html .fm-fork-topbar .fm-fork-bm-btn:hover,
 html .fm-fork-topbar .fm-fork-mirror-btn:hover,
 html .fm-fork-topbar .fm-fork-menu-toggle:hover {
   background-color: #5b9bd5;
@@ -141,3 +144,25 @@ html #fm-main-buttons-toolbar .x-btn-group,
 html #fm-main-buttons-toolbar .x-btn-group-body {
   overflow: visible !important;
 }
+
+/* --- ярлыки (меню ★) ---------------------------------------------------------------------------- */
+html .fm-fork-topbar .fm-fork-bm-btn {
+  color: #ffd76a;
+}
+html .fm-fork-bookmarks-menu .x-menu-item-icon.fm-fork-bm-item,
+html .fm-fork-bookmarks-menu .x-menu-item-icon.fm-fork-bm-group {
+  background: none;
+}
+html .fm-fork-bookmarks-menu .x-menu-item-icon.fm-fork-bm-item::before,
+html .fm-fork-bookmarks-menu .x-menu-item-icon.fm-fork-bm-group::before,
+html .fm-fork-bookmarks-menu .x-menu-item-icon.fm-fork-bm-add::before,
+html .fm-fork-bookmarks-menu .x-menu-item-icon.fm-fork-bm-edit::before {
+  display: block;
+  font: 13px/16px Arial, sans-serif;
+  text-align: center;
+  color: #5a6b80;
+}
+html .fm-fork-bookmarks-menu .x-menu-item-icon.fm-fork-bm-item::before { content: '★'; color: #e0a800; }
+html .fm-fork-bookmarks-menu .x-menu-item-icon.fm-fork-bm-group::before { content: '▸'; }
+html .fm-fork-bookmarks-menu .x-menu-item-icon.fm-fork-bm-add::before { content: '+'; font-weight: bold; }
+html .fm-fork-bookmarks-menu .x-menu-item-icon.fm-fork-bm-edit::before { content: '✎'; }

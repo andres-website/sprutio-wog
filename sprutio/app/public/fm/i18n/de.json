@@ -371,5 +371,13 @@
   "AI: error": "KI: Fehler",
   "AI: Tab — accept": "KI: Tab — übernehmen",
   "Tab — accept, Ctrl+→ — accept a word, Esc — dismiss": "Tab — übernehmen, Strg+→ — ein Wort übernehmen, Esc — verwerfen",
-  "Alt+\\ — ask for a suggestion": "Alt+\\ — Vorschlag anfordern"
+  "Alt+\\ — ask for a suggestion": "Alt+\\ — Vorschlag anfordern",
+  "Bookmarks": "Lesezeichen",
+  "No bookmarks for this server yet": "Für diesen Server gibt es noch keine Lesezeichen",
+  "Add current folder…": "Aktuellen Ordner hinzufügen…",
+  "Edit bookmarks (~/$1)…": "Lesezeichen bearbeiten (~/$1)…",
+  "Add bookmark": "Neues Lesezeichen",
+  "Bookmark name:": "Name des Lesezeichens:",
+  "Unable to read bookmarks": "Lesezeichen konnten nicht gelesen werden",
+  "Unable to save bookmarks: $1": "Lesezeichen konnten nicht gespeichert werden: $1"
 }
