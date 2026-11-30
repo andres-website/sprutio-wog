@@ -710,7 +710,7 @@
     function bookmarksTemplate() {
         var ru = ($.i18n && String($.i18n().locale).indexOf('ru') === 0);
         return (ru ? [
-            '# Ярлыки sprutio-next — меню ★ у строки пути.',
+            '# Ярлыки Sprut.io WoG — меню ★ у строки пути.',
             '#   Название = путь       путь без «/» в начале — от домашней папки сервера',
             '#   Группа                строка без «=»; её ярлыки — ниже, с отступом',
             '#   [user@host]           ярлыки удалённого сервера (SFTP/FTP/WebDAV); до первой секции — этот сервер',
@@ -724,7 +724,7 @@
             '# moi_sklad = example.com/public_html/sites/all/blocks/api/class/sub_blocks/moi_sklad',
             ''
         ] : [
-            '# sprutio-next bookmarks — the ★ menu next to the path input.',
+            '# Sprut.io WoG bookmarks — the ★ menu next to the path input.',
             '#   Name = path           a path without a leading "/" is relative to the server home folder',
             '#   Group                 a line without "="; its bookmarks go below, indented',
             '#   [user@host]           bookmarks of a remote server (SFTP/FTP/WebDAV); before the first section — this server',

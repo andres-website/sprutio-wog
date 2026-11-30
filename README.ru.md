@@ -1,4 +1,4 @@
-# Sprut.io Next
+# Sprut.io WoG
 
 <sub>fork of Sprut.io file manager</sub>
 
@@ -6,7 +6,7 @@
 
 **Форк неофициальный.** С Beget не связан, развивает оригинальный файловый менеджер на вкус автора. [English](README.md)
 
-![sprutio-next](promo/sprutio-next-ui.png)
+![sprutio-wog](promo/sprutio-wog-ui.png)
 
 Спасибо Sprut.io Team и Beget!
 
@@ -26,8 +26,8 @@
 Нужны Linux-сервер, Docker с Compose v2 и git.
 
 ```bash
-git clone https://github.com/andres-website/sprutio-next.git
-cd sprutio-next
+git clone https://github.com/andres-website/sprutio-wog.git
+cd sprutio-wog
 sudo ./install.sh
 ```
 

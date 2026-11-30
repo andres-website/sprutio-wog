@@ -1,4 +1,4 @@
-# Sprut.io Next
+# Sprut.io WoG
 
 <sub>fork of Sprut.io file manager</sub>
 
@@ -7,7 +7,7 @@ Two-panel web file manager — fork of Beget's [Sprutio](https://github.com/LTD-
 **Unofficial fork.** Not affiliated with Beget; develops the original file manager to the author's taste.
 [Русская версия](README.ru.md)
 
-![sprutio-next](promo/sprutio-next-ui.png)
+![sprutio-wog](promo/sprutio-wog-ui.png)
 
 Thanks to the Sprut.io Team and Beget!
 
@@ -27,8 +27,8 @@ To stay true to the original, automated tests (API and in-browser E2E) are writt
 Requires a Linux server, Docker with Compose v2 and git.
 
 ```bash
-git clone https://github.com/andres-website/sprutio-next.git
-cd sprutio-next
+git clone https://github.com/andres-website/sprutio-wog.git
+cd sprutio-wog
 sudo ./install.sh
 ```
 

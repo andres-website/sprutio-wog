@@ -7,7 +7,7 @@
   заднее окно   — x 0..1899,  y 111..837 (тот же интерфейс в широком окне, масштаб ~0.743, затемнён).
 Снимки делаются Playwright'ом на запущенном стенде (демо-сайты example.com / example.org в песочнице fmtest).
 
-Запуск: venv/bin/python stand/tools/promo/make_promo.py  → promo/sprutio-next-ui.png
+Запуск: venv/bin/python stand/tools/promo/make_promo.py  → promo/sprutio-wog-ui.png
 """
 import os
 import sys
@@ -24,7 +24,7 @@ from conftest import _env  # noqa: E402
 from uihelpers import login  # noqa: E402
 
 TEMPLATE = os.path.join(ROOT, 'sprutio', 'promo', 'slider_ui.png')
-OUT = os.path.join(ROOT, 'promo', 'sprutio-next-ui.png')
+OUT = os.path.join(ROOT, 'promo', 'sprutio-wog-ui.png')
 FRONT = (197, 53, 1504, 807)                 # x, y, w, h
 BACK = (0, 111, 1900, 727)
 BACK_SCALE = 26 / 35                         # высота меню: 26 px в заднем окне против 35 в переднем
