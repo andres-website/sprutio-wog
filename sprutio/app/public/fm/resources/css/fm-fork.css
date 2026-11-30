@@ -167,28 +167,20 @@ html .fm-fork-bookmarks-menu .x-menu-item-icon.fm-fork-bm-group::before { conten
 html .fm-fork-bookmarks-menu .x-menu-item-icon.fm-fork-bm-add::before { content: '+'; font-weight: bold; }
 html .fm-fork-bookmarks-menu .x-menu-item-icon.fm-fork-bm-edit::before { content: '✎'; }
 
-/* --- Назад / Вперёд (иконки — оригинальная «Наверх», повёрнутая) ------------------------------------ */
+/* --- Назад / Вперёд: простые стрелки (свой рисунок, 16 px и 32 px для Retina) -------------------- */
 html .fm-fork-action-back {
-  background-image: url('/fm/resources/images/actions/16/back.png?v=1');
+  background-image: url('/fm/resources/images/actions/16/back.png?v=2');
 }
 html .fm-fork-action-forward {
-  background-image: url('/fm/resources/images/actions/16/forward.png?v=1');
+  background-image: url('/fm/resources/images/actions/16/forward.png?v=2');
 }
 @media (-webkit-min-device-pixel-ratio: 1.5), (min-resolution: 1.5dppx) {
-  html.fm-retina-max.fm-rv-xbrz .fm-fork-action-back {
-    background-image: url('/fm/resources/images/retina-max/xbrz/actions/back.png?v=1');
+  html .fm-fork-action-back {
+    background-image: url('/fm/resources/images/actions/32/back.png?v=2');
     background-size: 16px 16px;
   }
-  html.fm-retina-max.fm-rv-xbrz .fm-fork-action-forward {
-    background-image: url('/fm/resources/images/retina-max/xbrz/actions/forward.png?v=1');
-    background-size: 16px 16px;
-  }
-  html.fm-retina-max.fm-rv-esrgan .fm-fork-action-back {
-    background-image: url('/fm/resources/images/retina-max/esrgan/actions/back.png?v=1');
-    background-size: 16px 16px;
-  }
-  html.fm-retina-max.fm-rv-esrgan .fm-fork-action-forward {
-    background-image: url('/fm/resources/images/retina-max/esrgan/actions/forward.png?v=1');
+  html .fm-fork-action-forward {
+    background-image: url('/fm/resources/images/actions/32/forward.png?v=2');
     background-size: 16px 16px;
   }
 }
