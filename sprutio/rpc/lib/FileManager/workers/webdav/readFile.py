@@ -1,7 +1,7 @@
 import os
 import traceback
 
-from binaryornot.check import is_binary
+from misc.binary_check import is_binary  # форк: UTF-8, обрезанный на границе куска, — не двоичный
 
 from config.main import TMP_DIR
 from lib.FileManager.WebDavConnection import WebDavConnection

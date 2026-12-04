@@ -10,7 +10,7 @@ from multiprocessing import Process, JoinableQueue, Queue, SimpleQueue
 
 import chardet
 import psutil
-from binaryornot.check import is_binary
+from misc.binary_check import is_binary  # форк: UTF-8, обрезанный на границе куска, — не двоичный
 
 from lib.FileManager.FM import REQUEST_DELAY
 from lib.FileManager.workers.baseWorkerCustomer import BaseWorkerCustomer

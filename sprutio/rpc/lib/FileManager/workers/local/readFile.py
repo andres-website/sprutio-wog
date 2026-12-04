@@ -1,7 +1,7 @@
 import os
 import traceback
 
-from binaryornot.check import is_binary
+from misc.binary_check import is_binary  # форк: UTF-8, обрезанный на границе куска, — не двоичный
 
 from lib.FileManager.workers.baseWorkerCustomer import BaseWorkerCustomer
 from misc.helpers import detect_encoding

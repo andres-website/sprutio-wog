@@ -7,7 +7,7 @@ import shutil
 import stat
 import traceback
 
-from binaryornot.helpers import is_binary_string
+from misc.binary_check import chunk_is_binary
 
 from lib.SSH.ssh import SSH
 
@@ -287,7 +287,7 @@ class SFTP(SSH):
             return False
         with self.sftp.file(file_path) as f:
             chunk = f.read(1024)
-            return is_binary_string(chunk)
+            return chunk_is_binary(chunk)
 
     def walk(self, remote_path):
         path = remote_path
