@@ -151,10 +151,11 @@ class FMClient:
     def analyze_size(self, path):
         return self.op("/actions/files/analyze_size", {"path": path, "session": self.session()})
 
-    def upload(self, dir_path, name, data, overwrite=False):
+    def upload(self, dir_path, name, data, overwrite=False, content_type="application/octet-stream"):
+        # загрузчик ExtJS в браузере шлёт файл с Content-Type: application/x-www-form-urlencoded
         r = self.s.post(self.base + "/upload",
                         params={"overwrite": "true" if overwrite else "false", "session": json.dumps(self.session(dir_path))},
-                        data=data, headers={"X-File-Name": name, "Content-Type": "application/octet-stream"},
+                        data=data, headers={"X-File-Name": name, "Content-Type": content_type},
                         timeout=60)
         if r.status_code != 200:
             raise FMError("upload HTTP %s %r" % (r.status_code, r.text[:300]))

@@ -11,6 +11,7 @@ Versions follow [Semantic Versioning](https://semver.org/); 0.x — work in prog
 - Symlinks: double click or Enter opens the target folder or file; the target is shown on hover.
 - Remote servers: "/" opens the server root; folders with files of unknown owners open (owner shown as uid).
 - Path input: a pasted path to a file opens its folder and selects the file.
+- Upload: large images (with many "&" bytes) no longer fail with HTTP 400 on Tornado 6.5+.
 - Text files with Cyrillic UTF-8 open in the editor even when byte 1024 falls inside a character.
 - Back / Forward buttons after Root and Up (like Windows Explorer), Alt+← / Alt+→ and the mouse side buttons;
   history works across servers too.

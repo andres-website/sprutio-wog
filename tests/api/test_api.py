@@ -176,6 +176,17 @@ def test_upload(fm, work):
     assert items["up.txt"]["size"] == len(payload)
 
 
+@pytest.mark.fork_only("Tornado 6.5+ ограничивает число полей формы")
+def test_upload_as_browser_many_ampersands(fm, work):
+    """Как загрузчик ExtJS: тело — файл, Content-Type — x-www-form-urlencoded. В файле 5000 байтов «&»
+    (крупные JPEG): тело не должно разбираться как форма (лимит Tornado — 1000 полей → 400)."""
+    payload = (b"\xff\xd8&=\x00" * 5000) + b"tail"
+    fm.upload(work, "photo.jpg", payload, content_type="application/x-www-form-urlencoded")
+    assert fm.ls(work)["photo.jpg"]["size"] == len(payload)
+    r = fm.download([work + "/photo.jpg"])
+    assert r.content == payload
+
+
 _BIG_UPLOAD_DIFFERS = pytest.mark.orig_differs()
 
 

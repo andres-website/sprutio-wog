@@ -14,6 +14,13 @@ SENDFILE_BUFFER_SIZE = 4096
 
 
 class UploadHandler(BaseHandler):
+    def __init__(self, application, request, **kwargs):
+        # Тело запроса — сам файл (параметры — в строке запроса), а загрузчик ExtJS шлёт его с
+        # Content-Type: application/x-www-form-urlencoded. Tornado 6.5+ разбирает такое тело как форму с
+        # лимитом 1000 полей: файл, где больше 1000 байтов «&» (крупные JPEG), получал 400. Тело не форма.
+        request.headers["Content-Type"] = "application/octet-stream"
+        super(UploadHandler, self).__init__(application, request, **kwargs)
+
     @staticmethod
     def random_hash():
         hash_str = random.getrandbits(128)
