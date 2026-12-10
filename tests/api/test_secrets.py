@@ -152,3 +152,14 @@ def test_passwords_not_in_logs(creds):
     assert rpc_text and app_text
     leaks = [s[:4] + "…" for s in secrets if s in rpc_text or s in app_text]
     assert leaks == [], "пароли найдены в логах: %s" % leaks
+
+
+
+@pytest.mark.orig_differs()
+def test_session_cookie_slides(creds):
+    c, _ = login(creds)
+    r = c.s.post(c.base + "/actions/home/init_callback", data="null", allow_redirects=False, timeout=30)
+    assert r.status_code == 200
+    cookie = [h for h in r.raw.headers.getlist("Set-Cookie") if h.startswith("token=")]
+    assert cookie and "expires=" in cookie[0].lower()
+    assert c.s.cookies.get("token")

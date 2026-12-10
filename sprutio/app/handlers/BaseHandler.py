@@ -60,6 +60,22 @@ class BaseHandler(tornado.web.RequestHandler):
             raw = raw.split(b"|", 1)[0]
         return raw
 
+    def prepare(self):
+        """Скользящая сессия: пока сессия жива в redis, cookie продлевается на каждый запрос.
+        Иначе cookie истекала через COOKIE_EXPIRE после входа, даже при активной работе."""
+        raw = self.get_raw_session_cookie()
+        if raw is None or "|" not in raw:
+            return
+        try:
+            redis = self.redis.get(threading.currentThread())
+            if redis.get(raw.split("|", 1)[0]) is None:
+                return
+        except Exception:
+            return
+        from classes.core.FMAuth import _set_session_cookie
+        token, key = raw.split("|", 1)
+        _set_session_cookie(self, token, key)
+
     def flush(self, include_footers=False):
         return self._on_loop(super(BaseHandler, self).flush, include_footers)
 

@@ -1903,4 +1903,46 @@
         editBookmarks: editBookmarks,
         parentPath: parentPath
     });
+
+    // Сессия истекла: сервер отвечает на /actions/* редиректом на /login (XHR получает HTML) или 403.
+    // Раньше это давало вечное «Загрузка...»; теперь — переход на страницу входа.
+    (function watchSessionExpiry() {
+        var tries = 0, leaving = false;
+
+        function isAction(options) {
+            return options && typeof options.url === 'string' && options.url.indexOf('/actions/') !== -1;
+        }
+
+        function toLogin() {
+            if (leaving) {
+                return;
+            }
+            leaving = true;
+            window.location.href = '/login?next=' + encodeURIComponent(window.location.pathname + window.location.search);
+        }
+
+        (function poll() {
+            if (!(window.Ext && Ext.Ajax && Ext.Ajax.on)) {
+                if (tries++ < 600) {
+                    setTimeout(poll, 100);
+                }
+                return;
+            }
+            Ext.Ajax.on('requestcomplete', function (conn, response, options) {
+                if (!isAction(options) || !response) {
+                    return;
+                }
+                var type = (response.getResponseHeader && response.getResponseHeader('Content-Type')) || '';
+                var url = (response.request && response.request.xhr && response.request.xhr.responseURL) || '';
+                if (/\/login(\?|$)/.test(url) || (/text\/html/i.test(type) && /<form[^>]+login/i.test(response.responseText || ''))) {
+                    toLogin();
+                }
+            });
+            Ext.Ajax.on('requestexception', function (conn, response, options) {
+                if (isAction(options) && response && (response.status === 401 || response.status === 403)) {
+                    toLogin();
+                }
+            });
+        })();
+    })();
 })();
