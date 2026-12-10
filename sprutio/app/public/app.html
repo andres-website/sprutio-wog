@@ -48,13 +48,13 @@
     <script src="/lib/jquery.i18n/src/languages/ru.js"></script>
     <script src="/fm/resources/js/vendor/emmet-core-master/emmet.js"></script>
     <script>
-        // форк: версия редактора. По умолчанию — родной Ace 1.2.0; новый Ace (+ проверка кода, ИИ-подсказки) —
+        // форк: версия редактора. По умолчанию — родной Ace 1.2.8; новый Ace (+ проверка кода, ИИ-подсказки) —
         // по галочке Настройки → «Редактор+» (localStorage 'fm-fork-ace-next' = '1'), применяется после перезагрузки.
         (function () {
             var next = false;
             try { next = window.localStorage.getItem('fm-fork-ace-next') === '1'; } catch (e) {}
             window.FM_ACE_NEXT = next;
-            var base = next ? '/lib/ace-builds-next/src-min-noconflict/' : '/lib/ace-builds/src-min-noconflict/';
+            var base = next ? '/lib/ace-builds-next/src-min-noconflict/' : '/lib/ace-builds-1.2.8/src-min-noconflict/';
             var files = [base + 'ace.js', base + 'ext-language_tools.js', base + 'ext-emmet.js'];
             if (next) {
                 files.push(base + 'ext-inline_autocomplete.js', '/lib/ace-linters/build/ace-linters.js?v=2.2.2',

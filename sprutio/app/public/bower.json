@@ -9,7 +9,7 @@
     "fm"
   ],
   "dependencies": {
-    "ace-builds": "1.2.0",
+    "ace-builds": "1.2.8",
     "backbone": "1.2.*",
     "bootstrap": "3.3.*",
     "font-awesome": "Font-Awesome#4.4.0",

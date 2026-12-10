@@ -1,4 +1,4 @@
-"""Новый редактор (Ace 1.45) по галочке «Редактор+»: по умолчанию — родной Ace 1.2.0.
+"""Новый редактор (Ace 1.45) по галочке «Редактор+»: по умолчанию — родной Ace 1.2.8.
 
 Проверка кода (ace-linters) и ИИ-подсказки серым текстом: через сервер (/fork/ai/complete → aimock стенда)
 и напрямую из браузера в «Ollama» (aimock на 127.0.0.1:11435). fork_only.
@@ -50,7 +50,7 @@ def open_editor(page, name):
 def test_default_is_original_ace(fm_page, js_errors):
     assert fm_page.evaluate("window.FM_ACE_NEXT") is False
     assert fm_page.evaluate("typeof window.FMAceNext") == "undefined"
-    assert fm_page.evaluate("!!document.querySelector('script[src*=\"/lib/ace-builds/src-min-noconflict/ace.js\"]')")
+    assert fm_page.evaluate("!!document.querySelector('script[src*=\"/lib/ace-builds-1.2.8/src-min-noconflict/ace.js\"]')")
     assert not fm_page.evaluate("!!document.querySelector('script[src*=\"ace-builds-next\"]')")
     assert js_errors == []
 
