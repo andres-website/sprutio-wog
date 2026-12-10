@@ -115,6 +115,21 @@ def test_emmet_and_save_in_new_editor(next_page, api, work):
     close_editor_discard(page)
 
 
+
+@pytest.mark.orig_differs()
+def test_theme_text_color_as_native(next_page, api, work):
+    api.newfile(work + "/c.php")
+    api.write(work + "/c.php", "<?php\n$sum = count($rows);\n")
+    page = next_page(lint=False)
+    open_editor(page, "c")
+    page.wait_for_selector(".fm-editor-window .ace_variable", timeout=10000)
+    # clouds: текст #000, функции #C52727 — как в родном Ace 1.2.8
+    assert page.evaluate("getComputedStyle(document.querySelector('.fm-editor-window .ace_variable')).color") \
+        == "rgb(0, 0, 0)"
+    assert page.evaluate("getComputedStyle(document.querySelector('.fm-editor-window .ace_support.ace_function'))"
+                         ".color") == "rgb(197, 39, 39)"
+    close_editor_discard(page)
+
 def _type_and_wait_ghost(page):
     page.evaluate(E + ".navigateFileEnd()")
     page.locator(".fm-editor-window .ace_text-input").focus()

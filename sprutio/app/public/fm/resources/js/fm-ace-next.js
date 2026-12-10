@@ -45,6 +45,40 @@
         return typeof window.t === 'function' ? window.t.apply(window, arguments) : text;
     }
 
+    // С Ace 1.4.0 стили темы вставляются в НАЧАЛО <head>, и правило ExtJS `.x-component {color: #666}` той же
+    // специфичности перебивает цвет текста темы (`.ace-clouds {color: #000}`) — обычный текст становился серым.
+    // Переносим стили Ace в конец <head>, как было в Ace 1.2.x: цвета тем совпадают с родным редактором.
+    (function keepAceStylesLast() {
+        var head = document.head || document.getElementsByTagName('head')[0];
+        if (!head) { return; }
+
+        function isAce(node) {
+            return node && node.nodeName === 'STYLE' && /sourceURL=ace\/css\//.test(node.textContent || '');
+        }
+
+        function moveAll() {
+            var nodes = head.childNodes, moved = [], i, n;
+            for (i = 0; i < nodes.length; i++) {
+                if (isAce(nodes[i])) { moved.push(nodes[i]); }
+            }
+            // уже в хвосте <head> — не трогаем (иначе наблюдатель зациклится)
+            var tail = true;
+            for (i = moved.length - 1, n = head.lastChild; i >= 0; i--) {
+                while (n && n.nodeType !== 1) { n = n.previousSibling; }
+                if (n !== moved[i]) { tail = false; break; }
+                n = n.previousSibling;
+            }
+            if (tail) { return; }
+            for (i = 0; i < moved.length; i++) { head.appendChild(moved[i]); }
+        }
+
+        moveAll();
+        if (window.MutationObserver) {
+            // и после стилей приложения (FM-all.css и др.), добавленных позже
+            new MutationObserver(moveAll).observe(head, {childList: true});
+        }
+    })();
+
     function whenDefined(className, apply) {
         var tries = 0;
         (function poll() {
