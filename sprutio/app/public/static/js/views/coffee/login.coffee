@@ -20,7 +20,15 @@ class Login extends BB.View
       data: form_data
       success: (data) =>
         if !data.error
-          window.location = data.url
+          # форк: вход идёт через XHR — явно отдаём логин и пароль менеджеру паролей браузера
+          gone = false
+          go = -> if !gone then gone = true; window.location = data.url
+          setTimeout(go, 1500)
+          try
+            if window.PasswordCredential && navigator.credentials && navigator.credentials.store
+              return navigator.credentials.store(new PasswordCredential(@login_form[0])).then(go, go)
+          catch err
+          go()
 
       error: (response) =>
         data = response.responseJSON || {}

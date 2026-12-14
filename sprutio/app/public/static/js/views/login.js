@@ -34,7 +34,17 @@ Login = (function(superClass) {
       success: (function(_this) {
         return function(data) {
           if (!data.error) {
-            return window.location = data.url;
+            // форк: вход идёт через XHR — явно отдаём логин и пароль менеджеру паролей браузера
+            // (Credential Management API; где его нет или он отказал — просто переходим дальше)
+            var gone = false;
+            var go = function() { if (!gone) { gone = true; window.location = data.url; } };
+            setTimeout(go, 1500);
+            try {
+              if (window.PasswordCredential && navigator.credentials && navigator.credentials.store) {
+                return navigator.credentials.store(new PasswordCredential(_this.login_form[0])).then(go, go);
+              }
+            } catch (err) {}
+            return go();
           }
         };
       })(this),
