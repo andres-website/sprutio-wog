@@ -14,9 +14,11 @@
 import os
 import socket
 import socketserver
+import stat
 import sys
 import traceback
 
+from config.main import TMP_DIR
 from misc import helpers
 from misc import logger
 
@@ -40,6 +42,29 @@ def recv_exact(sock, n):
     return bytes(buf)
 
 
+def _root_dir(d, mode):
+    """Каталог d должен быть настоящим каталогом root (не ссылкой и не созданным пользователем)."""
+    try:
+        os.mkdir(d, mode)
+    except FileExistsError:
+        pass
+    st = os.lstat(d)
+    if not stat.S_ISDIR(st.st_mode) or st.st_uid != 0:
+        raise Exception("unsafe upload dir: %s" % d)
+
+
+def _prepare_upload_dir(dirname):
+    """Временная папка загрузки: <TMP>/.upload/<login>/<время>/ — цепочка каталогов root, без ссылок."""
+    real = os.path.normpath(dirname)
+    base = os.path.join(TMP_DIR, ".upload")
+    parts = os.path.relpath(real, base).split(os.sep)
+    if real == base or parts[0] in ("..", "") or len(parts) != 2:
+        raise Exception("upload path outside %s: %s" % (base, dirname))
+    _root_dir(base, 0o755)
+    _root_dir(os.path.join(base, parts[0]), 0o755)
+    os.makedirs(real, exist_ok=True)
+
+
 class FileStreamHandler(socketserver.BaseRequestHandler):
     def handle(self):
         log = logger.get_logger()
@@ -55,7 +80,7 @@ class FileStreamHandler(socketserver.BaseRequestHandler):
                 raise ValueError("bad stream size %d for header %d" % (size, header_len))
 
             log.info("sendfile: receiving %s (%d bytes)", path, body_len)
-            os.makedirs(os.path.dirname(path), exist_ok=True)
+            _prepare_upload_dir(os.path.dirname(path))
             left = body_len
             with open(path, 'wb') as fd:
                 while left > 0:

@@ -237,3 +237,22 @@ def test_wrong_password(fm, kind):
             c.init_session()
     finally:
         remove_conn(fm, kind, d["id"])
+
+
+@pytest.mark.orig_differs()
+def test_download_after_tmp_dir_owned_by_root(remote, rwork):
+    import subprocess
+    login = _env()["FM_TEST_USER"]
+    remote.upload(rwork, "up.txt", b"uploaded")
+    # как на рабочем экземпляре: личная временная папка принадлежит root
+    subprocess.run(["docker", "exec", "sprutio-rpc-1", "chown", "root:root", "/tmp/fm/" + login], check=True,
+                   timeout=30)
+    remote.touch(rwork + "/dl.txt", "from remote")
+    r = remote.download([rwork + "/dl.txt"])
+    assert r.status_code == 200 and r.content == b"from remote"
+    owner = subprocess.run(["docker", "exec", "sprutio-rpc-1", "stat", "-c", "%U", "/tmp/fm/" + login],
+                           capture_output=True, text=True, timeout=30).stdout.strip()
+    assert owner == login
+    upload_root = subprocess.run(["docker", "exec", "sprutio-rpc-1", "stat", "-c", "%U", "/tmp/fm/.upload/" + login],
+                                 capture_output=True, text=True, timeout=30).stdout.strip()
+    assert upload_root == "root"

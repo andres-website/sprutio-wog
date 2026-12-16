@@ -41,7 +41,10 @@ class UploadHandler(BaseHandler):
         else:
             overwrite = True
 
-        temp_dir = '/tmp/fm/' + str(self.get_current_user()) + '/upload/' + str(round(time.time())) + '/'
+        # форк: временные файлы загрузки — в отдельном дереве root (/tmp/fm/.upload/<login>/<время>/), а не в
+        # /tmp/fm/<login>/upload: иначе root создавал /tmp/fm/<login>, и процессы пользователя (скачивание, архивы)
+        # не могли создать там свои временные папки (Permission denied)
+        temp_dir = '/tmp/fm/.upload/' + str(self.get_current_user()) + '/' + str(round(time.time())) + '/'
         tmp_file = os.path.join(temp_dir, fname)
 
         # here IDE alert is wrong (byte/str)

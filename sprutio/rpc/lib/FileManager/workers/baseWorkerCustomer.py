@@ -3,11 +3,12 @@ import os
 import pwd
 import setproctitle
 import signal
+import stat
 import sys
 
 import pam
 
-from config.main import ROOT_MOUNT
+from config.main import ROOT_MOUNT, TMP_DIR
 from lib.FileManager.FTPConnection import FTPConnection
 from lib.FileManager.SFTPConnection import SFTPConnection
 from lib.FileManager.workers.baseWorker import BaseWorker
@@ -37,6 +38,7 @@ class BaseWorkerCustomer(BaseWorker):
                 # форк: пароль больше не попадает в текст ошибки (уходил в ответ API и в логи)
                 raise Exception('Not Authenticated - %s (%s) (login: "%s")' % (p.code, p.reason, self.login))
 
+            self._ensure_user_tmp_dir()
             self.set_customer_uid()
 
         signal.signal(signal.SIGTERM, self._on_sigterm)
@@ -48,6 +50,24 @@ class BaseWorkerCustomer(BaseWorker):
         self.logger.info("%s process started PID = %s , Title = %s" % (str(self.__class__.__name__),
                                                                        str(self.pid), str(process_title)))
         self.on_running(self.status_id, pid=self.pid, pname=self.name)
+
+    def _ensure_user_tmp_dir(self):
+        """форк: личная временная папка <TMP>/<login> должна принадлежать пользователю — иначе скачивание
+        и архивы после сброса прав падают с Permission denied. Раньше её создавал root (загрузки)."""
+        pw = self._get_login_pw()
+        if pw is None:
+            return
+        path = os.path.join(TMP_DIR, self.login)
+        try:
+            try:
+                os.mkdir(path, 0o755)
+            except FileExistsError:
+                pass
+            st = os.lstat(path)
+            if stat.S_ISDIR(st.st_mode) and st.st_uid == 0 and pw.pw_uid != 0:
+                os.lchown(path, pw.pw_uid, pw.pw_gid)
+        except OSError as e:
+            self.logger.error("user tmp dir %s: %s" % (path, e))
 
     def _get_login_pw(self):
         if self._login_pw is not None:
